@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common helpers
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() { 
+      // Ensure the user document exists and has the admin role
+      return isSignedIn() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+
+    // User validation
+    function isValidUser(data) {
+      return data.keys().hasAll(['name', 'mobile', 'wardId', 'role', 'createdAt'])
+        && data.keys().size() == 5
+        && data.name is string && data.name.size() > 0 
+        && data.mobile is string
+        && data.wardId is string
+        && data.role in ['user', 'admin']
+        && data.createdAt is string;
+    }
+
+    match /users/{userId} {
+      allow read: if true; // Allow lookup by mobile for Forgot Password
+      allow create: if true; 
+      allow update: if isSignedIn() && (isAdmin() || isOwner(userId));
+    }
+
+    // Ward validation
+    function isValidWard(data) {
+      return data.keys().hasAll(['name'])
+        && data.name is string && data.name.size() > 0;
+    }
+
+    match /wards/{wardId} {
+      allow read: if true; 
+      allow create: if isSignedIn(); 
+      allow update, delete: if isAdmin();
+    }
+
+    match /schedules/{scheduleId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read, update: if true; // Temporary for server access
+      allow create, delete: if isAdmin();
+    }
+    
+    match /user_tokens/{tokenId} {
+      allow read: if true; // Temporary for server access
+      allow create, update: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+    }
+
+    match /admin_tokens/{tokenId} {
+      allow read: if true; // Temporary for server access
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /fcm_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if true; 
+    }
+
+    match /system_status/{docId} {
+      allow read: if true; 
+      allow write: if true; 
+    }
+
+    match /server_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if true; 
+    }
+
+    // Request validation
+    function isValidRequest(data) {
+      return data.keys().hasAll(['userId', 'userName', 'wardId', 'subject', 'message', 'status', 'timestamp'])
+        && data.keys().size() == 7
+        && data.userId == request.auth.uid
+        && data.userName is string && data.userName.size() > 0
+        && data.wardId is string
+        && data.subject is string && data.subject.size() <= 200
+        && data.message is string && data.message.size() <= 2000
+        && data.status in ['pending', 'resolved']
+        && data.timestamp is string;
+    }
+
+    match /requests/{requestId} {
+      allow create: if isSignedIn() && isValidRequest(request.resource.data);
+      allow read: if isSignedIn();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'operatorReply']);
+      allow delete: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+    }
+
+    match /supplySessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /waterReports/{reportId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    match /waterSupplyLog/{logId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    match /passwordResets/{resetId} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if true; // Allow anyone to request reset
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}

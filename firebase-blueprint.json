@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Information about a village resident.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "mobile": { "type": "string" },
+        "wardId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "role": { "type": "string", "enum": ["user", "admin"] }
+      },
+      "required": ["name", "mobile", "wardId", "role"]
+    },
+    "Ward": {
+      "title": "Ward",
+      "description": "A specific area/ward in the village.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "Schedule": {
+      "title": "Schedule",
+      "description": "Water supply timing for a ward.",
+      "type": "object",
+      "properties": {
+        "wardId": { "type": "string" },
+        "dayOfWeek": { "type": "integer", "description": "0 (Sun) to 6 (Sat)" },
+        "startTime": { "type": "string", "description": "HH:mm format" },
+        "endTime": { "type": "string", "description": "HH:mm format" },
+        "status": { "type": "string", "enum": ["active", "on-hold"] }
+      },
+      "required": ["wardId", "dayOfWeek", "startTime", "endTime"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Alerts sent to users.",
+      "type": "object",
+      "properties": {
+        "message": { "type": "string" },
+        "wardId": { "type": "string", "description": "Optional specific ward" },
+        "targetUserId": { "type": "string", "description": "Optional specific user" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "sent": { "type": "boolean", "default": false }
+      },
+      "required": ["message", "timestamp"]
+    },
+    "Request": {
+      "title": "Special Request or Complaint",
+      "description": "User submitted complaints or special requests regarding water supply.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "wardId": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "resolved"] },
+        "operatorReply": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "wardId", "subject", "message", "status", "timestamp"]
+    },
+    "WaterSupplySession": {
+      "title": "Water Supply Session",
+      "description": "An active water distribution event for a ward.",
+      "type": "object",
+      "properties": {
+        "wardId": { "type": "string" },
+        "wardName": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "completed"] }
+      },
+      "required": ["wardId", "wardName", "startTime", "status"]
+    },
+    "WaterReport": {
+      "title": "Water Filling Report",
+      "description": "User feedback if they received and filled water.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "wardId": { "type": "string" },
+        "status": { "type": "string", "enum": ["filled"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "userId", "userName", "wardId", "status", "timestamp"]
+    },
+    "WaterSupplyLog": {
+      "title": "Water Supply Log",
+      "description": "History of water supply events for specific wards.",
+      "type": "object",
+      "properties": {
+        "wardId": { "type": "string" },
+        "wardName": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "date": { "type": "string", "format": "date" }
+      },
+      "required": ["wardId", "wardName", "startTime", "endTime", "date"]
+    },
+    "SystemStatus": {
+      "title": "System Status",
+      "description": "Heartbeat information from background servers.",
+      "type": "object",
+      "properties": {
+        "lastHeartbeat": { "type": "string", "format": "date-time" },
+        "status": { "type": "string" },
+        "env": { "type": "string" }
+      },
+      "required": ["lastHeartbeat", "status"]
+    },
+    "ServerLog": {
+      "title": "Server Log",
+      "description": "Diagnostic logs from background operations.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "docId": { "type": "string" },
+        "error": { "type": "string" },
+        "count": { "type": "integer" }
+      },
+      "required": ["title", "timestamp"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Village users and admins."
+    },
+    "wards/{wardId}": {
+      "schema": "Ward",
+      "description": "Village wards."
+    },
+    "schedules/{scheduleId}": {
+      "schema": "Schedule",
+      "description": "Water supply timings."
+    },
+    "notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Alert messages."
+    },
+    "requests/{requestId}": {
+      "schema": "Request",
+      "description": "Support requests and complaints."
+    },
+    "supplySessions/{sessionId}": {
+      "schema": "WaterSupplySession",
+      "description": "Active water supply events."
+    },
+    "waterReports/{reportId}": {
+      "schema": "WaterReport",
+      "description": "Feedback from users when water is supplied."
+    },
+    "waterSupplyLog/{logId}": {
+      "schema": "WaterSupplyLog",
+      "description": "Completed water supply history."
+    },
+    "system_status/{docId}": {
+      "schema": "SystemStatus",
+      "description": "Server health pings."
+    },
+    "server_logs/{logId}": {
+      "schema": "ServerLog",
+      "description": "Server activity logs."
+    },
+    "fcm_logs/{logId}": {
+      "schema": "ServerLog",
+      "description": "FCM delivery logs."
+    }
+  }
+}

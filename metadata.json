@@ -1,0 +1,8 @@
+{
+  "name": "JALMITRA",
+  "description": "पाण्याचे अपडेट एका क्लिकवर - प्रगत पाणी वितरण व्यवस्थापन प्रणाली.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
